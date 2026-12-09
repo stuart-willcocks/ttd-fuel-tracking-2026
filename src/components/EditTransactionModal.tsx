@@ -28,7 +28,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
 }) => {
   const isGen = asset.type === 'GENERATOR';
   const isTank = asset.type === 'TANK';
-  const isPlant = asset.type === 'PLANT';
+  const isPlant = asset.type === 'PLANT' || !asset.type;
 
   const isPowerEvent =
     transaction.transactionType === 'PoweredUp' ||
@@ -130,7 +130,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
     }
 
     if (isFuelTransfer) {
-      if (isGen) {
+      if (isGen || isPlant) {
         return (
           fuelLitres !== initialFuelLitres ||
           defLitres !== initialDefLitres
@@ -186,7 +186,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
       return [];
     }
     if (isFuelTransfer) {
-      if (isGen) return ['fuelLitres', 'defLitres'];
+      if (isGen || isPlant) return ['fuelLitres', 'defLitres'];
       return ['fuelLitres'];
     }
     return [];
@@ -252,11 +252,12 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
     }
 
     if (isFuelTransfer) {
-      if (isGen) {
-        return (
-          isPositiveIntValid(fuelLitres, false) &&
-          (defLitres.trim() === '' || isPositiveIntValid(defLitres, true))
-        );
+      if (isGen || isPlant) {
+        const fuelValid = fuelLitres.trim() === '' || isPositiveIntValid(fuelLitres, true);
+        const defValid = defLitres.trim() === '' || isPositiveIntValid(defLitres, true);
+        const fuelVal = fuelLitres.trim() === '' ? 0 : Number(fuelLitres);
+        const defVal = defLitres.trim() === '' ? 0 : Number(defLitres);
+        return fuelValid && defValid && (fuelVal > 0 || defVal > 0);
       }
       return isPositiveIntValid(fuelLitres, false);
     }
@@ -421,13 +422,19 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
         updated.checkOutFuelPercentage = parseInt(fuelPercentage, 10);
       }
     } else if (isFuelTransfer) {
-      updated.fuelTransferLitres = parseInt(fuelLitres, 10);
-      if (isGen) {
+      if (isGen || isPlant) {
+        if (fuelLitres.trim() !== '') {
+          updated.fuelTransferLitres = parseInt(fuelLitres, 10);
+        } else {
+          delete updated.fuelTransferLitres;
+        }
         if (defLitres.trim() !== '') {
           updated.defTransferLitres = parseInt(defLitres, 10);
         } else {
           delete updated.defTransferLitres;
         }
+      } else {
+        updated.fuelTransferLitres = parseInt(fuelLitres, 10);
       }
     } else if (isPowerEvent && powerType) {
       updated.transactionType = powerType;
@@ -583,7 +590,7 @@ export const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
             {isFuelTransfer && (
               <div className="edit-tx-grid">
                 {renderFieldRow('Fuel', 'fuelLitres', fuelLitres, 'litres', fuelLitresInputRef)}
-                {isGen && renderFieldRow('DEF', 'defLitres', defLitres, 'litres', defLitresInputRef)}
+                {(isGen || isPlant) && renderFieldRow('DEF', 'defLitres', defLitres, 'litres', defLitresInputRef)}
               </div>
             )}
 

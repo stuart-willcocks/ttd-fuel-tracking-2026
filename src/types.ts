@@ -45,8 +45,8 @@ export interface Transaction {
   checkOutFuelPercentage?: number; // 0-100
   checkInDefPercentage?: number; // 0-100
   checkOutDefPercentage?: number; // 0-100
-  fuelTransferLitres?: number; // positive int
-  defTransferLitres?: number; // positive int
+  fuelTransferLitres?: number; // non-negative int
+  defTransferLitres?: number; // non-negative int
   checkInKWH?: number; // positive int
   checkOutKWH?: number; // positive int
 

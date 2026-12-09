@@ -37,6 +37,8 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
     return 'GENERATOR';
   }, [asset, transaction]);
 
+  const supportsDefTransfer = assetType === 'GENERATOR' || assetType === 'PLANT';
+
   const isPowerEvent = Boolean(
     transaction &&
     (transaction.transactionType === 'PoweredUp' || transaction.transactionType === 'PoweredDown')
@@ -101,9 +103,14 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
       return txType === 'PoweredUp' || txType === 'PoweredDown';
     }
     if (isFuelTransfer) {
-      const validFuel = isIntInRange(fuelLitres, 1, 1000000);
-      const validDef = defLitres.trim() === '' || isIntInRange(defLitres, 0, 1000000);
-      return validFuel && validDef;
+      if (supportsDefTransfer) {
+        const validFuel = fuelLitres.trim() === '' || isIntInRange(fuelLitres, 0, 1000000);
+        const validDef = defLitres.trim() === '' || isIntInRange(defLitres, 0, 1000000);
+        const fuelVal = fuelLitres.trim() === '' ? 0 : Number(fuelLitres);
+        const defVal = defLitres.trim() === '' ? 0 : Number(defLitres);
+        return validFuel && validDef && (fuelVal > 0 || defVal > 0);
+      }
+      return isIntInRange(fuelLitres, 1, 1000000);
     }
     if (isCheckInOrOut) {
       if (assetType === 'GENERATOR') {
@@ -142,9 +149,15 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
     delete next.defTransferLitres;
 
     if (isFuelTransfer) {
-      next.fuelTransferLitres = parseInt(fuelLitres, 10);
-      if (assetType === 'GENERATOR' && defLitres.trim() !== '') {
-        next.defTransferLitres = parseInt(defLitres, 10);
+      if (supportsDefTransfer) {
+        if (fuelLitres.trim() !== '') {
+          next.fuelTransferLitres = parseInt(fuelLitres, 10);
+        }
+        if (defLitres.trim() !== '') {
+          next.defTransferLitres = parseInt(defLitres, 10);
+        }
+      } else {
+        next.fuelTransferLitres = parseInt(fuelLitres, 10);
       }
     } else if (isCheckInOrOut) {
       const isOut = txType.includes('CheckOut');
@@ -488,25 +501,26 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
 
           {/* Fuel Transfer Inputs */}
           {isFuelTransfer && (
-            <div style={{ display: 'grid', gridTemplateColumns: assetType === 'GENERATOR' ? '1fr 1fr' : '1fr', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: supportsDefTransfer ? '1fr 1fr' : '1fr', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: 'var(--adm-text-secondary)', marginBottom: '5px' }}>
                   Fuel Transfer (Litres)
                 </label>
                 <input
                   type="number"
-                  min={1}
+                  min={supportsDefTransfer ? 0 : 1}
                   step={1}
                   className="admin-input"
                   value={fuelLitres}
                   onChange={(e) => setFuelLitres(e.target.value)}
+                  placeholder={supportsDefTransfer ? '0' : undefined}
                   style={{ width: '100%' }}
                 />
               </div>
-              {assetType === 'GENERATOR' && (
+              {supportsDefTransfer && (
                 <div>
                   <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: 'var(--adm-text-secondary)', marginBottom: '5px' }}>
-                    DEF Transfer (Litres, optional)
+                    DEF Transfer (Litres)
                   </label>
                   <input
                     type="number"
@@ -515,7 +529,7 @@ export const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
                     className="admin-input"
                     value={defLitres}
                     onChange={(e) => setDefLitres(e.target.value)}
-                    placeholder="Optional"
+                    placeholder="0"
                     style={{ width: '100%' }}
                   />
                 </div>

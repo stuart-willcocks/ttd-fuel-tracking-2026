@@ -233,7 +233,8 @@ export const StressTestApp: React.FC = () => {
   );
 
   const isGenerator = selectedAsset?.type === 'GENERATOR';
-  const isDefApplicable = isGenerator;
+  const isPlant = selectedAsset?.type === 'PLANT' || (Boolean(selectedAsset) && !selectedAsset?.type);
+  const isDefApplicable = isGenerator || isPlant;
 
   const getTransactionTypeForAsset = (asset: Equipment): TransactionType => {
     switch (asset.type) {

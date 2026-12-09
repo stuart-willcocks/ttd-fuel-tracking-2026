@@ -40,7 +40,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       return []; // Tank uses eighths touch spinner
     }
     if (action === 'record-fuel') {
-      if (isGen) return ['fuelLitres', 'defLitres'];
+      if (isGen || isPlant) return ['fuelLitres', 'defLitres'];
       return ['fuelLitres'];
     }
     return [];
@@ -103,13 +103,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     }
 
     if (action === 'record-fuel') {
-      if (isGen) {
-        return (
-          isPositiveIntValid(fuelLitres, false) &&
-          (defLitres.trim() === '' || isPositiveIntValid(defLitres, true))
-        );
+      if (isGen || isPlant) {
+        const fuelValid = fuelLitres.trim() === '' || isPositiveIntValid(fuelLitres, true);
+        const defValid = defLitres.trim() === '' || isPositiveIntValid(defLitres, true);
+        const fuelVal = fuelLitres.trim() === '' ? 0 : Number(fuelLitres);
+        const defVal = defLitres.trim() === '' ? 0 : Number(defLitres);
+        return fuelValid && defValid && (fuelVal > 0 || defVal > 0);
       }
-      if (isTank || isPlant) {
+      if (isTank) {
         return isPositiveIntValid(fuelLitres, false);
       }
     }
@@ -279,9 +280,15 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         txData.checkOutFuelPercentage = parseInt(fuelPercentage, 10);
       }
     } else if (action === 'record-fuel') {
-      txData.fuelTransferLitres = parseInt(fuelLitres, 10);
-      if (isGen && defLitres.trim() !== '') {
-        txData.defTransferLitres = parseInt(defLitres, 10);
+      if (isGen || isPlant) {
+        if (fuelLitres.trim() !== '') {
+          txData.fuelTransferLitres = parseInt(fuelLitres, 10);
+        }
+        if (defLitres.trim() !== '') {
+          txData.defTransferLitres = parseInt(defLitres, 10);
+        }
+      } else {
+        txData.fuelTransferLitres = parseInt(fuelLitres, 10);
       }
     }
 
@@ -400,7 +407,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           {action === 'record-fuel' && (
             <div className="old-form-grid">
               {renderInputField('Fuel transferred', 'fuelLitres', fuelLitres, 'litres')}
-              {isGen && renderInputField('DEF transferred', 'defLitres', defLitres, 'litres')}
+              {(isGen || isPlant) && renderInputField('DEF transferred', 'defLitres', defLitres, 'litres')}
             </div>
           )}
 
